@@ -29,14 +29,19 @@ function loadVoices(){
  availableVoices=speechSynthesis.getVoices();
  const select=$('voiceChoice'), previous=select.value;
  const english=availableVoices.filter(v=>/^en[-_]/i.test(v.lang));
- const preferred=english.filter(v=>/samantha|ava|serena|victoria|karen|tessa|allison|female/i.test(v.name));
- const choices=preferred.length?preferred:english;
+ // Prefer familiar feminine-sounding iOS/macOS voices; do not silently select a male voice.
+ const femaleNames=/samantha|ava|serena|victoria|karen|tessa|allison|susan|zoe|fiona|moira|veena|kate|siri.*female/i;
+ const choices=english.filter(v=>femaleNames.test(v.name));
  select.innerHTML='';
- if(!choices.length){select.innerHTML='<option value="">No English voice found</option>';return}
+ if(!choices.length){
+   select.innerHTML='<option value="">No female English voice available</option>';
+   $('voiceStatus').textContent='No female English voice is currently available. On iPhone, open Settings → Accessibility → Spoken Content → Voices → English and download an enhanced female voice (for example, Samantha or Ava), then reopen Stillspace.';
+   return;
+ }
  choices.forEach(v=>{const o=document.createElement('option');o.value=String(availableVoices.indexOf(v));o.textContent=v.name+' · '+v.lang;select.appendChild(o)});
- const best=choices.find(v=>/samantha|ava|serena|victoria|karen|tessa|allison/i.test(v.name))||choices[0];
+ const best=choices.find(v=>/samantha|ava|serena|victoria/i.test(v.name))||choices[0];
  select.value=previous&&choices.some(v=>String(availableVoices.indexOf(v))===previous)?previous:String(availableVoices.indexOf(best));
- $('voiceStatus').textContent='Choose a voice, then start your guided scan. Enhanced voices sound best when downloaded in iPhone Settings.';
+ $('voiceStatus').textContent='Female voice selected. For the most natural sound, use an Enhanced or Premium voice downloaded in iPhone Settings.';
 }
 if('speechSynthesis'in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function stopScan(){scanTimers.forEach(clearTimeout);scanTimers=[];if('speechSynthesis'in window)speechSynthesis.cancel()}
@@ -46,8 +51,8 @@ function speak(text){
  const selected=availableVoices[Number($('voiceChoice').value)];
  if(selected)u.voice=selected;
  u.lang=selected?.lang||'en-US';
- u.rate=.88;
- u.pitch=1.08;
+ u.rate=.84;
+ u.pitch=1.12;
  u.volume=.92;
  speechSynthesis.speak(u)
 }
